@@ -1,0 +1,18 @@
+{
+  "environment": "dev",
+  "catalog": "retail_poc3",
+  "schemas": {
+    "landing": "landing",
+    "bronze": "bronze",
+    "silver": "silver",
+    "gold": "gold",
+    "audit": "audit"
+  },
+  "landing_volume": "source_files",
+  "source_directories": {
+    "initial": "initial",
+    "cdc": "cdc",
+    "test_cases": "test_cases"
+  },
+  "timezone": "UTC"
+}
