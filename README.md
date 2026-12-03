@@ -1,0 +1,185 @@
+# Retail CDC Lakehouse
+
+A production-oriented retail data engineering project using Databricks, Apache Spark, PySpark, Delta Lake and Unity Catalog.
+
+## 1. Project Overview
+
+This project demonstrates the end-to-end design and implementation of a retail analytics lakehouse that processes initial source datasets and incremental order changes.
+
+The primary objective is to deliver accurate, reliable and maintainable analytical datasets while applying practical data engineering standards.
+
+## 2. Business Problem
+
+Retail orders change continuously through creation, modification, completion, cancellation and deletion.
+
+Duplicate events, late-arriving records, invalid data and processing failures can produce inaccurate order information and revenue metrics.
+
+This project addresses these challenges through controlled ingestion, deterministic CDC processing, data quality validation, replay-safe processing and analytical modeling.
+
+## 3. Business Objectives
+
+- Centralize retail source data.
+- Maintain accurate current order state.
+- Process incremental changes reliably.
+- Prevent duplicate transactions and revenue.
+- Preserve historical traceability.
+- Deliver reliable analytical datasets.
+- Support operational monitoring and recovery.
+- Evaluate processing performance and scalability.
+
+## 4. Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Databricks Free Edition | Implementation platform |
+| Apache Spark | Distributed data processing |
+| PySpark | Data transformations |
+| Spark SQL | Analytical queries and validation |
+| Delta Lake | Transactional storage |
+| Unity Catalog | Data governance |
+| Python | Reusable processing modules |
+| Pytest | Automated testing where supported |
+| Lakeflow Jobs | Pipeline orchestration |
+| GitHub | Source control |
+| GitHub Actions | Planned CI automation |
+
+## 5. Logical Architecture
+
+Source Files → Landing → Bronze → Silver → Gold → Analytics
+
+### Landing
+
+Stores immutable synthetic source files.
+
+### Bronze
+
+Preserves source records and ingestion metadata with replay-safe ingestion.
+
+### Silver
+
+Maintains validated business entities, deterministic CDC processing, soft deletes and rejected-record handling.
+
+### Gold
+
+Provides dimensional models, order facts and reconciled revenue aggregations.
+
+### Cross-Cutting Capabilities
+
+Configuration, governance, data quality, auditing, recovery, testing, orchestration and performance monitoring.
+
+## 6. Core Business Rules
+
+- Each order has a unique business identifier.
+- CDC event sequence is the primary ordering attribute.
+- Event timestamp is the secondary ordering attribute.
+- Duplicate events must not duplicate business effects.
+- Stale events must not overwrite newer state.
+- Conflicting events must be quarantined.
+- Deleted orders are preserved through soft deletes.
+- Only nondeleted COMPLETED orders contribute to revenue.
+- Revenue uses historical order unit prices.
+- Financial calculations use decimal arithmetic.
+- Aggregated revenue must reconcile with the order fact table.
+
+## 7. Repository Organization
+
+| Directory | Responsibility |
+|---|---|
+| docs/ | Requirements, architecture and engineering documentation |
+| config/ | Environment and pipeline configuration |
+| src/ | Reusable Python and PySpark implementation |
+| notebooks/ | Focused pipeline execution entry points |
+| tests/ | Independent automated tests |
+| data/ | Synthetic sample datasets |
+| resources/ | Job and deployment definitions |
+
+Directories and implementation files will be populated progressively as required.
+
+## 8. Project Documentation
+
+- [Business Requirements](docs/bussines_req.md)
+- [Technical Architecture](docs/architecture.md)
+- [Data Contracts](docs/data_contracts.md)
+- [CDC and Recovery Design](docs/cdc_recovery_design.md)
+- [Engineering Standards](docs/engineering_standards.md)
+
+## 9. Implementation Roadmap
+
+| Phase | Focus | Git Milestone | Status |
+|---|---|---|---|
+| 0 | Requirements and engineering blueprint | Push 1 | In review |
+| 1 | Environment and governance foundation | Push 2 | Pending |
+| 2 | Bronze ingestion | Push 3 | Pending |
+| 3 | Silver validation and CDC | Push 4 | Pending |
+| 4 | Gold modeling and analytics | Push 5 | Pending |
+| 5 | Orchestration and production operations | Push 6 | Pending |
+| 6 | Advanced processing and optimization | Push 7 | Pending |
+| 7 | Final acceptance and architecture review | Push 8 | Pending |
+
+## 10. Engineering Principles
+
+The implementation follows:
+
+- Simplicity and maintainability.
+- Separation of concerns.
+- Reusable business logic.
+- Explicit data contracts.
+- Independent automated testing.
+- Replay-safe processing.
+- Persistent recovery state.
+- Evidence-based performance optimization.
+- Security and governance by design.
+
+## 11. Testing and Performance
+
+Testing will cover business rules, integration, regression, negative scenarios, idempotency, recovery and end-to-end reconciliation.
+
+Performance benchmarks will be introduced progressively using reproducible synthetic workloads.
+
+Optimization decisions will be based on measured execution evidence rather than assumptions.
+
+## 12. Phase Acceptance
+
+Each implementation phase requires applicable acceptance across:
+
+- Functional correctness.
+- Technical code quality.
+- Performance.
+- Operational reliability.
+- Documentation and version control.
+
+Generated code and successful notebook execution alone do not establish phase acceptance.
+
+## 13. Open Design Items
+
+| ID | Item | Resolution Phase |
+|---|---|---|
+| DG01 | Structural CSV parsing and invalid-record handling | Phase 2 |
+| DG02 | Deterministic customer and product snapshot ordering | Phase 3 |
+| DG03 | Historical CDC conflict detection | Phase 3 |
+| DG04 | Late-arriving prerequisites and terminal rejection behavior | Phase 3 |
+| DG05 | Persistent CDC recovery storage contract | Phase 3 |
+| DG06 | Gold publication, retention and consistent reading | Phase 4 |
+| DG07 | Platform feature and deployment compatibility | Phase 1 onward |
+
+Open design items must be resolved before implementing the affected components.
+
+## 14. Current Project Status
+
+The project is currently in Phase 0.
+
+Business requirements, technical architecture, data contracts, CDC design and engineering standards have been drafted.
+
+Infrastructure provisioning, pipeline implementation, automated testing and performance benchmarking have not started.
+
+## 15. Platform Constraints
+
+This project uses Databricks Free Edition and synthetic datasets.
+
+It demonstrates production-oriented engineering practices within available platform capabilities.
+
+It does not claim enterprise production readiness, guaranteed availability, unrestricted scalability or verified enterprise cost savings.
+
+## 16. License
+
+MIT License, subject to the repository license file.
