@@ -176,4 +176,227 @@ Concurrent-writer safety must not be claimed without implementation and testing.
 
 ## 11. Logging and Observability
 
-Operational logs should be
+Operational logs should be concise, structured and actionable.
+
+Capture relevant information:
+
+- Run ID and batch ID.
+- Processing stage.
+- Execution status.
+- Input and output counts.
+- Accepted and rejected records.
+- Duplicate and stale events.
+- Inserted and updated records.
+- Execution duration.
+- Error code and error message.
+
+Avoid excessive per-record logging and unnecessary PASS messages.
+
+Do not execute additional expensive Spark actions solely to produce redundant log output.
+
+## 12. Testing Strategy
+
+| Test Category | Purpose |
+|---|---|
+| Unit | Verify individual business rules and functions. |
+| Integration | Verify Spark transformations and Delta operations. |
+| Regression | Protect previously accepted functionality. |
+| End-to-end | Verify complete source-to-Gold processing. |
+| Negative | Verify invalid and conflicting input handling. |
+| Idempotency | Verify safe replay behavior. |
+| Recovery | Verify restart after controlled failures. |
+| Performance | Evaluate execution efficiency and scaling. |
+| Security | Verify supported access and governance controls. |
+
+### Test Implementation Rules
+
+- Keep comprehensive tests separate from normal pipeline execution.
+- Use deterministic test fixtures.
+- Derive expected business results independently of implementation logic.
+- Test both successful and failing scenarios.
+- Use isolated tables for destructive or failure-injection tests.
+- Do not modify accepted business tables during isolated testing.
+- Record actual test outcomes.
+- Do not report tests as passed unless they were executed successfully.
+- Avoid counting repeated assertions as independent scenario coverage.
+- Document untested scenarios and environmental limitations.
+
+## 13. Performance Testing Strategy
+
+Establish a baseline during the first applicable processing phase.
+
+Proposed workload progression:
+
+| Workload | Order Volume | Purpose |
+|---|---:|---|
+| Functional | 500 | Business correctness |
+| Small benchmark | 10,000 | Initial performance baseline |
+| Medium benchmark | 100,000 | Scaling and transformation analysis |
+| Larger benchmark | 1,000,000 | Scalability evaluation, subject to quotas |
+
+Larger datasets must be generated reproducibly using synthetic data.
+
+Benchmark initial processing, incremental processing and exact replay separately.
+
+Include representative CDC volume and key distribution.
+
+Do not assume that increasing the number of orders alone establishes production-scale behavior.
+
+## 14. Performance Measurement
+
+Capture applicable metrics:
+
+| Metric | Purpose |
+|---|---|
+| End-to-end duration | Overall processing efficiency |
+| Stage duration | Identify expensive processing stages |
+| MERGE duration | Measure incremental write performance |
+| Input and output rows | Measure workload and processing results |
+| Files read and written | Evaluate storage efficiency |
+| Bytes processed | Evaluate data movement where available |
+| Shuffle and spill | Evaluate distributed execution behavior |
+| Replay duration | Evaluate repeated-processing overhead |
+| Recovery duration | Evaluate operational resilience |
+
+Record the dataset size, input characteristics, runtime environment and benchmark conditions.
+
+Where practical, repeat benchmarks and distinguish startup overhead from processing time.
+
+Compare equivalent workloads when evaluating optimizations.
+
+Do not claim performance improvements without measured evidence.
+
+## 15. Cost Optimization
+
+- Avoid unnecessary job executions.
+- Avoid repeated scans of unchanged datasets.
+- Avoid unnecessary full-table rewrites.
+- Process incremental input where appropriate.
+- Avoid premature storage optimizations.
+- Review available execution and usage metrics.
+- Respect Free Edition compute quotas.
+
+Actual enterprise compute cost savings must not be claimed without appropriate billing evidence.
+
+Execution duration and data movement may be used as efficiency indicators, not direct dollar-cost measurements.
+
+## 16. Git and CI/CD Standards
+
+- GitHub is the source of truth for project code and documentation.
+- Review changes before committing.
+- Use meaningful commit messages.
+- Keep generated files, credentials and unnecessary artifacts out of Git.
+- Introduce automated formatting, linting and supported tests.
+- Version-control job definitions and deployment configuration.
+- Keep deployment-specific settings separate from business logic.
+- Verify supported authentication and deployment capabilities.
+- Record known limitations.
+
+A successful Git commit does not establish functional or technical acceptance.
+
+## 17. Mandatory Code Review
+
+Before executing new implementation code, review:
+
+1. Alignment with approved requirements.
+2. Function and module responsibilities.
+3. Duplicate or unnecessary logic.
+4. Data types and schema compatibility.
+5. Spark transformations and actions.
+6. Join and MERGE behavior.
+7. Memory and scalability risks.
+8. Error handling and recovery.
+9. Security and configuration.
+10. Testability and readability.
+
+Syntax checks and static reviews do not replace runtime testing.
+
+The reviewer must distinguish inspected source code from assumptions.
+
+## 18. Phase Acceptance Gates
+
+### Gate A — Functional Acceptance
+
+- Approved business requirements implemented.
+- Expected business results verified.
+- Applicable positive and negative scenarios passed.
+
+### Gate B — Technical Acceptance
+
+- Actual source code reviewed.
+- No unjustified duplication.
+- Module responsibilities are clear.
+- Supported APIs and dependencies verified.
+- Error handling and security reviewed.
+
+### Gate C — Performance Acceptance
+
+- Applicable execution metrics recorded.
+- Unnecessary scans and actions reviewed.
+- Relevant scalability risks identified.
+- Optimization decisions supported by evidence.
+
+### Gate D — Operational Acceptance
+
+- Applicable replay behavior verified.
+- Recovery scenarios tested where relevant.
+- Operational logging and audit information verified.
+- Known limitations documented.
+
+### Gate E — Delivery Acceptance
+
+- Documentation updated.
+- Git changes reviewed.
+- Implementation and trade-offs understood.
+- Unresolved issues explicitly recorded.
+
+Every applicable gate must pass before a phase is accepted.
+
+A nonapplicable gate requires a documented explanation.
+
+## 19. Definition of Done
+
+A phase is complete only when:
+
+- Its approved requirements are implemented.
+- Source code has been reviewed.
+- Required tests have passed.
+- Applicable performance results are recorded.
+- Critical defects are resolved.
+- Remaining limitations are documented.
+- Documentation reflects actual implementation.
+- Git changes are committed and verified.
+
+Do not declare a phase complete based only on generated code or successful notebook execution.
+
+## 20. Platform Limitations
+
+Databricks Free Edition is the implementation environment.
+
+Production-oriented practices will be demonstrated within its supported capabilities.
+
+Enterprise availability, unrestricted scalability, multi-environment deployment, enterprise security and production SLAs must not be claimed unless independently demonstrated.
+
+Unsupported capabilities must be documented.
+
+## 21. Change Management
+
+Changes to approved architecture, business rules or engineering standards require:
+
+- Documented rationale.
+- Impact assessment.
+- Updated contracts where applicable.
+- Relevant regression tests.
+- Review before implementation.
+
+Do not silently expand project scope.
+
+## 22. Approval
+
+Engineering standards: Pending approval.
+
+Testing strategy: Pending approval.
+
+Performance strategy: Pending approval.
+
+Implementation status: Not started.
