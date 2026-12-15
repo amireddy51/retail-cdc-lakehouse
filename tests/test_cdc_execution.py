@@ -11,6 +11,8 @@
 from collections import Counter
 from uuid import uuid4
 
+from src.silver_initial import execute_silver_initial
+
 from pyspark.sql import functions as F
 
 from src.cdc_batch import (
@@ -63,11 +65,13 @@ def run_cdc_execution_tests(
         "cdc_batch_intent": f"{audit}.cdc_batch_intent",
     }
 
+     # Capture current operational versions for integrity checks.
+    # Do not use historical versions to construct test fixtures.
+
     source_versions = {
         table: get_delta_version(spark, table)
         for table in source_tables.values()
     }
-
     # --------------------------------------------------------
     # Helper functions
     # --------------------------------------------------------
@@ -206,6 +210,11 @@ def run_cdc_execution_tests(
 
     try:
 
+                # ----------------------------------------------------
+        # Provision isolated regression tables.
+        # Rebuild initial state without historical time travel.
+        # ----------------------------------------------------
+
         for name, source in source_tables.items():
 
             destination = f"{test_schema}.{name}"
@@ -215,17 +224,64 @@ def run_cdc_execution_tests(
                 LIKE {source}
             """)
 
-            snapshot = read_delta_snapshot(
-                spark,
-                source,
-                source_versions[source],
-            )
+            # Copy only the required Bronze CDC data
+            # and source-file processing metadata.
 
-            if snapshot.limit(1).count():
+            if name in {
+                "orders_cdc_raw",
+                "processed_files",
+            }:
 
-                snapshot.write.mode(
+                spark.table(source).write.mode(
                     "append"
                 ).saveAsTable(destination)
+
+        # ----------------------------------------------------
+        # Reconstruct initial Silver state using existing
+        # production transformations and immutable Bronze data.
+        # ----------------------------------------------------
+
+        expected_initial_counts = {
+            "customers": 100,
+            "products": 30,
+            "orders": 500,
+        }
+
+        bronze_sources = {
+            dataset: spark.table(
+                f"{bronze}.{dataset}_raw"
+            )
+            for dataset in expected_initial_counts
+        }
+
+        manifest_rows = [
+            {
+                "dataset": dataset,
+                "row_count": expected_count,
+            }
+            for dataset, expected_count
+            in expected_initial_counts.items()
+        ]
+
+        initial_result = execute_silver_initial(
+            spark=spark,
+            silver=test_schema,
+            audit=test_schema,
+            batch_id=f"regression-initial-{uuid4().hex}",
+            manifest_rows=manifest_rows,
+            bronze_sources=bronze_sources,
+            total_input_count=sum(
+                expected_initial_counts.values()
+            ),
+        )
+
+        assert initial_result == "COMPLETED"
+
+        assert spark.table(rejection_table).count() == 0
+
+        print(
+            "Reconstructed initial Silver baseline: PASS"
+        )
 
         assert spark.table(target_table).count() == 500
 

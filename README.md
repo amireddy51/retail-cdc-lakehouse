@@ -440,18 +440,172 @@ The measured CDC execution duration is a baseline observation rather than an opt
 
 ### Next Phase
 
-Phase 4 — Gold Layer:
+## Phase 4 — Gold Layer Implementation
 
-- Customer and product dimensions using SCD Type 1.
-- Incremental date dimension.
-- Order-level fact table.
-- Daily and monthly revenue aggregations.
-- Product and customer revenue aggregations.
-- Consistent Gold publication and recovery.
-- Independent analytical reconciliation.
+**Status:** Technical and Operational Acceptance Completed
 
-Revenue calculations will use historical order prices and include only nondeleted COMPLETED orders.
+### Implementation Highlights
 
-### Engineering Principles
+- Dimensional modeling using customer, product and date dimensions.
+- SCD Type 1 customer and product dimension management.
+- Order-level fact modeling with historical order-price preservation.
+- Daily, monthly, product and customer revenue aggregations.
+- Precision-aware financial calculations using decimal data types.
+- Explicit business-key and referential integrity validation.
+- Deterministic target-state preparation and change-aware Delta MERGE.
+- Version-pinned, manifest-based Gold publication.
+- Persistent recovery from partially committed Gold tables.
+- Stage-aware execution auditing shared with Silver CDC.
+- Post-publication execution audit repair.
+- Independent SQL-based business and financial reconciliation.
+- Operational replay protection without additional business writes.
+
+### Gold Data Model
+
+| Table | Analytical Grain | Validated Records |
+|---|---|---:|
+| dim_customer | One row per customer | 100 |
+| dim_product | One row per product | 30 |
+| dim_date | One row per calendar date | 365 |
+| fact_orders | One row per order | 503 |
+| agg_daily_revenue | One row per reporting date | 61 |
+| agg_monthly_revenue | One row per reporting month | 3 |
+| agg_product_revenue | One row per product represented in orders | 30 |
+| agg_customer_revenue | One row per customer represented in orders | 99 |
+| **Total** | | **1,191** |
+
+### Business Reconciliation
+
+| Business Metric | Validated Result |
+|---|---:|
+| Total orders | 503 |
+| Unique orders | 503 |
+| Active orders | 500 |
+| Soft-deleted orders | 3 |
+| Revenue-eligible orders | 138 |
+| Units sold | 457 |
+| Total order amount | $154,651.53 |
+| Recognized revenue | $42,788.83 |
+
+Recognized revenue and units sold include only nondeleted COMPLETED orders.
+
+Cancelled and soft-deleted orders remain available for historical analysis without contributing recognized revenue.
+
+### Gold Publication and Consistency
+
+The Gold layer uses a persistent publication manifest:
+
+`retail_poc3.audit.gold_publications`
+
+The manifest records deterministic batch identity, model version, source snapshots, starting target snapshots, published versions and lifecycle status.
+
+A Gold release is published only after all eight analytical table snapshots pass reconciliation.
+
+Consumers use one published manifest to read a consistent set of version-pinned Delta snapshots.
+
+Individual Delta table writes remain separate transactions. The architecture does not assume native cross-table atomicity.
+
+### Validation Results
+
+| Validation Area | Result |
+|---|---:|
+| Customer and product dimensions | 8/8 |
+| Date dimension | 8/8 |
+| Order fact | 10/10 |
+| Revenue aggregations | 12/12 |
+| Data quality and reconciliation | 14/14 |
+| Deterministic state preparation | 11/11 |
+| Delta MERGE persistence | 11/11 |
+| Publication lifecycle | 12/12 |
+| Shared audit integration | 8/8 |
+| Integrated Gold execution | 8/8 |
+| Persistent failure recovery | 10/10 |
+| Negative recovery | 5/5 |
+| **Gold runtime tests** | **117/117** |
+| Focused Silver CDC regression | 8/8 |
+| Independent operational Gold acceptance | 12/12 |
+| **Combined cumulative validation** | **137/137** |
+
+These results represent cumulative validation across implementation stages rather than a single full-suite regression execution.
+
+### Recovery and Reliability
+
+The implementation successfully validated:
+
+- Recovery after publication intent persistence.
+- Recovery after partial dimension, fact and aggregation writes.
+- Recovery after successful validation but before publication.
+- Execution audit repair after successful publication.
+- Preservation of previously published snapshots.
+- Protection against unexpected target modifications.
+- Prevention of publication when financial reconciliation fails.
+- Recovery using original pinned inputs despite newer source versions.
+- Safe failure when a required Delta snapshot is unavailable.
+
+The existing Silver regression fixture was improved to reconstruct its initial state from Bronze data rather than depend on historical operational snapshots.
+
+### Operational Execution Results
+
+Model version: `gold-v1`
+
+Publication status: PUBLISHED
+
+Published analytical tables: 8
+
+| Metric | Initial Execution | Unchanged-Input Replay |
+|---|---:|---:|
+| Execution duration | 127.94 seconds | 3.70 seconds |
+| Execution status | PUBLISHED | SKIPPED |
+| Gold business records applied | 1,191 | 0 |
+| Additional publications | 1 | 0 |
+| Additional execution audit records | 1 | 0 |
+
+The unchanged-input replay completed approximately 97.11% faster than the initial publication through batch-level idempotency and early exit.
+
+No additional business commits occurred during replay.
+
+These measurements apply to the current synthetic workload and do not establish production-scale performance or cost savings.
+
+### Engineering Approach
+
+- Configuration-driven execution.
+- Explicit data contracts.
+- Reusable PySpark transformation modules.
+- Independent SQL-based acceptance.
+- Deterministic and replay-safe persistence.
+- Manifest-based analytical consistency.
+- Persistent recovery state.
+- Shared operational auditing.
+- Evidence-based performance optimization.
+
+### Documentation
+
+Detailed implementation evidence, technical decisions, recovery behavior, validation results and known limitations are available in:
+
+- [Gold Publication Design](docs/gold_publication_design.md)
+- [Phase 4 — Gold Implementation](docs/gold_implementation.md)
+
+### Known Limitations
+
+The implementation uses Databricks Free Edition, synthetic datasets and a controlled single-writer architecture.
+
+Recovery scenarios use controlled failure injection. Actual infrastructure termination, concurrent writers, guaranteed historical snapshot availability and production-scale performance have not been validated.
+
+The implementation demonstrates production-oriented engineering practices without claiming enterprise production readiness.
+
+### Next Phase
+
+Phase 5 — Production Orchestration and Monitoring:
+
+- End-to-end pipeline dependency management.
+- Parameterized pipeline execution.
+- Databricks job orchestration.
+- Operational monitoring and failure notifications.
+- Restart and recovery procedures.
+- Execution observability.
+- Environment and deployment management.
+- Supported CI/CD integration.
+
+**Engineering Principle: Simplicity first. Correctness always. Optimization based on evidence.**
 
 **Simplicity first. Correctness always. Optimization based on evidence.**

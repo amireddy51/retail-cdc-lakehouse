@@ -180,10 +180,12 @@ def transition_batch_status(
 def recover_abandoned_runs(
     spark: SparkSession,
     run_table: str,
+    *,
+    stage: str = STAGE,
 ) -> None:
 
     running = spark.table(run_table).filter(
-        (F.col("stage") == STAGE)
+        (F.col("stage") == stage)
         & (F.col("status") == "RUNNING")
     )
 
@@ -205,7 +207,7 @@ def recover_abandoned_runs(
         WHERE stage = :stage
           AND status = 'RUNNING'
         """,
-        args={"stage": STAGE},
+        args={"stage": stage},
     )
 
 
@@ -214,6 +216,8 @@ def start_pipeline_run(
     run_table: str,
     batch_id: str,
     run_id: str,
+    *,
+    stage: str = STAGE,
 ) -> None:
 
     schema = spark.table(run_table).schema
@@ -226,7 +230,7 @@ def start_pipeline_run(
     record.update({
         "run_id": run_id,
         "batch_id": batch_id,
-        "stage": STAGE,
+        "stage": stage,
         "status": "RUNNING",
         "started_at": datetime.now(timezone.utc),
     })
@@ -248,6 +252,8 @@ def finish_pipeline_run(
     duration_seconds: float,
     error_code: str | None = None,
     error_message: str | None = None,
+    *,
+    stage: str = STAGE,
 ) -> None:
 
     metrics = metrics or {}
@@ -273,7 +279,7 @@ def finish_pipeline_run(
         """,
         args={
             "run_id": run_id,
-            "stage": STAGE,
+            "stage": stage,
             "status": status,
             "duration_seconds": duration_seconds,
             "error_code": error_code,
@@ -288,12 +294,16 @@ def finish_pipeline_run(
     rows = (
         spark.table(run_table)
         .filter(F.col("run_id") == run_id)
-        .select("status")
+        .select("stage", "status")
         .limit(2)
         .collect()
     )
 
-    if len(rows) != 1 or rows[0]["status"] != status:
+    if (
+        len(rows) != 1
+        or rows[0]["stage"] != stage
+        or rows[0]["status"] != status
+    ):
         raise RuntimeError(
             "Pipeline run audit verification failed."
         )
