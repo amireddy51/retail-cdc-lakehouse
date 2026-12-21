@@ -1,0 +1,13 @@
+bundle:
+  name: retail_cdc_lakehouse
+
+include:
+  - resources/retail_cdc_lakehouse.job.yml
+
+variables:
+  failure_notification_email:
+    description: Email recipient for workflow failure notifications.
+
+targets:
+  dev:
+    default: true

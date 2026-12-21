@@ -1,0 +1,72 @@
+resources:
+  jobs:
+    retail_cdc_lakehouse_dev:
+      name: retail_cdc_lakehouse_dev
+      max_concurrent_runs: 1
+
+      queue:
+        enabled: true
+
+      performance_target: PERFORMANCE_OPTIMIZED
+
+      email_notifications:
+        on_failure:
+          - ${var.failure_notification_email}
+
+      parameters:
+        - name: environment
+          default: dev
+
+      tasks:
+        - task_key: preflight
+          notebook_task:
+            notebook_path: ../notebooks/19_workflow_preflight.ipynb
+            source: WORKSPACE
+            base_parameters:
+              project_root: ${workspace.file_path}
+
+        - task_key: bronze_ingestion
+          depends_on:
+            - task_key: preflight
+          notebook_task:
+            notebook_path: ../notebooks/06_ingest_bronze.ipynb
+            source: WORKSPACE
+            base_parameters:
+              project_root: ${workspace.file_path}
+
+        - task_key: silver_initial
+          depends_on:
+            - task_key: bronze_ingestion
+          notebook_task:
+            notebook_path: ../notebooks/12_ingest_silver_initial.ipynb
+            source: WORKSPACE
+            base_parameters:
+              project_root: ${workspace.file_path}
+
+        - task_key: silver_cdc
+          depends_on:
+            - task_key: silver_initial
+          notebook_task:
+            notebook_path: ../notebooks/14_ingest_silver_cdc.ipynb
+            source: WORKSPACE
+            base_parameters:
+              project_root: ${workspace.file_path}
+
+        - task_key: gold_publish
+          depends_on:
+            - task_key: silver_cdc
+          notebook_task:
+            notebook_path: ../notebooks/18_run_gold_pipeline.ipynb
+            source: WORKSPACE
+            base_parameters:
+              project_root: ${workspace.file_path}
+
+        - task_key: final_validation
+          depends_on:
+            - task_key: gold_publish
+          notebook_task:
+            notebook_path: ../notebooks/20_workflow_validation.ipynb
+            source: WORKSPACE
+            base_parameters:
+              project_root: ${workspace.file_path}
+              gold_batch_id: "{{tasks.gold_publish.values.gold_batch_id}}"
