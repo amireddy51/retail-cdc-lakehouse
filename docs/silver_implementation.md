@@ -7,7 +7,9 @@
 **Platform:** Databricks Free Edition  
 **Technical acceptance date:** December 8, 2026  
 **Status:** Technical Acceptance Completed  
-**Git milestone:** Push 4
+**Git milestone:** Push 4 — completed
+
+The original Phase 3 results below are historical acceptance evidence. See Section 21 for the subsequent implementation update.
 
 ## 2. Objective
 
@@ -494,7 +496,7 @@ Operational CDC execution and completed-file replay validation were successful.
 
 The architecture uses a controlled single-writer model. Separate Delta table writes are not treated as one atomic multi-table transaction.
 
-## 19. Known Limitations and Pending Improvements
+## 19. Known Limitations at Phase 3 Acceptance
 
 This implementation demonstrates production-oriented engineering practices within Databricks Free Edition using synthetic datasets.
 
@@ -514,7 +516,7 @@ The measured CDC execution duration of 184.45 seconds represents a baseline obse
 
 The implementation does not establish enterprise production readiness or guaranteed scalability.
 
-## 20. Next Phase
+## 20. Originally Planned Next Phase
 
 **Phase 4 — Gold: Revenue Analytics and Data Modeling**
 
@@ -534,7 +536,49 @@ Planned implementation:
 
 Revenue will use historical order prices and include only nondeleted COMPLETED orders.
 
-## 21. Engineering Principles
+## 21. Subsequent Implementation Update — December 23, 2026
+
+The original Phase 3 baseline covers three CDC files and 15 accepted events. A subsequent incremental CDC file, `cdc/orders_cdc_004.csv`, contained event E00016 (UPDATE, event sequence 2016), changing order O00001 from COMPLETED to CANCELLED without changing its historical quantity or unit price.
+
+### Incremental CDC Execution Evidence
+
+| Metric | Result |
+|---|---:|
+| Input events | 1 |
+| Accepted events | 1 |
+| Rejected events | 0 |
+| Duplicate events | 0 |
+| Stale events | 0 |
+| Orders requiring MERGE | 1 |
+| Verified orders | 1 |
+| Inserted and verified canonical ledger records | 1 |
+| Execution status | COMPLETED |
+
+This brings the total accepted operational CDC events across the original and incremental batches to 16. The incremental CDC batch ID was:
+
+```text
+4120513f3c1c507430d2fa43b62f87d64e020be78aa8fae34a44d7f576bc4348
+```
+
+### Latest Replay and Business-State Evidence
+
+Workflow run `129495197722514` on December 23, 2026 returned:
+
+```json
+{
+    "status": "SKIPPED",
+    "reason": "NO_NEW_CDC_FILES",
+    "input_count": 0
+}
+```
+
+The original validated customer and product counts were 100 and 30. The latest end-to-end validation confirmed 503 unique orders, 500 nondeleted orders and three soft-deleted orders. The cancellation changes revenue eligibility, not the soft-delete flag or the total order count.
+
+Workflow orchestration, failure notifications and bundle-managed dev deployment were subsequently validated. The Phase 3 limitations concerning concurrent writers, actual infrastructure termination, production-scale throughput, archival policies and enterprise security remain relevant. Bundle-managed dev deployment is not equivalent to a complete automated multi-environment CI/CD system.
+
+The [final acceptance report](final_acceptance.md) is the authoritative project-level record of the latest validated business results. See also the [production readiness assessment](production_readiness.md).
+
+## 22. Engineering Principles
 
 **Simplicity first. Correctness always. Optimization based on evidence.**
 

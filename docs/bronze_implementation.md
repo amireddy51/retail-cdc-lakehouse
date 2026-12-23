@@ -13,6 +13,8 @@
 | Catalog | retail_poc3 |
 | Technical acceptance | PASS |
 
+The original Phase 2 results below are historical acceptance evidence. See Section 14 for the subsequent implementation update.
+
 ## 2. Objective
 
 Implement a reliable, auditable and replay-safe Bronze ingestion layer that preserves source records, enforces structural and data-type contracts, and supports recovery from interrupted processing.
@@ -63,7 +65,7 @@ supports ingestion and recovery.
 | 07_validate_bronze | Independent target and audit validation |
 | 08_validate_bronze_recovery | Isolated recovery acceptance testing |
 
-## 5. Bronze Target Tables
+## 5. Bronze Target Tables — Original Phase 2 Baseline
 
 | Table | Expected Records | Actual Records | Result |
 |---|---:|---:|---|
@@ -97,7 +99,7 @@ Maintains logical batch identity, execution attempt identity, processing status,
 
 The batch identifier remains stable for the same input manifest. Each execution attempt receives a new run identifier.
 
-## 8. Idempotency Validation
+## 8. Idempotency Validation — Original Phase 2 Baseline
 
 | Metric | Initial Execution | Replay Execution |
 |---|---:|---:|
@@ -149,23 +151,23 @@ All isolated test tables and synthetic source directories were successfully remo
 - Isolated test resources.
 - No premature partitioning or clustering.
 
-## 11. Known Limitations
+## 11. Known Limitations at Phase 2 Acceptance
 
 - Validation was performed using a controlled synthetic dataset in Databricks Free Edition.
 - Recovery tests simulated persisted interruption states rather than actual compute termination.
-- Concurrent writers are outside the current design.
-- Source files are explicitly enumerated for the controlled POC batch.
+- Concurrent writers were outside the design.
+- Source files were explicitly enumerated for the controlled POC batch. Dynamic discovery was introduced in a later phase (Section 14).
 - Driver-side file hashing and Python CSV parsing require further scalability evaluation.
-- Run-level failures before audit registration are not captured by the current implementation.
+- Run-level failures before audit registration were not captured by the Phase 2 implementation.
 - Malformed source validation failures may occur before file-level audit registration.
 - Cross-table atomic transactions are not assumed.
-- Production-scale performance and orchestration-level recovery remain unverified.
+- Production-scale performance and orchestration-level recovery had not yet been verified at Phase 2 acceptance.
 
 Observed execution durations are baseline measurements, not production performance benchmarks.
 
-## 12. Acceptance Summary
+## 12. Original Phase 2 Acceptance Summary
 
-| Acceptance Area | Status |
+| Acceptance Area | Status at Phase 2 Acceptance |
 |---|---|
 | Source structural validation | PASS |
 | Schema and data-type validation | PASS |
@@ -177,13 +179,38 @@ Observed execution durations are baseline measurements, not production performan
 | Persistent audit validation | PASS |
 | Controlled recovery testing | PASS |
 | Test resource cleanup | PASS |
-| GitHub delivery | Pending |
+| GitHub delivery | Pending at original acceptance; subsequently completed |
 
-## 13. Next Phase
+## 13. Originally Planned Next Phase
 
 Phase 3 — Silver Layer
 
-Planned implementation includes business data-quality validation, duplicate handling, CDC event ordering, stale event protection, conflict handling, soft deletes, persistent event processing state and incremental Delta MERGE operations.
+Planned implementation included business data-quality validation, duplicate handling, CDC event ordering, stale event protection, conflict handling, soft deletes, persistent event processing state and incremental Delta MERGE operations. See [Silver implementation](silver_implementation.md) for the delivered solution.
+
+## 14. Subsequent Implementation Update — December 23, 2026
+
+Subsequent phases introduced dynamic source discovery, incremental source-file ingestion, workflow orchestration, failure notifications and bundle-managed dev deployment. Dynamic discovery supersedes explicit enumeration of operational source files.
+
+The incremental test introduced the immutable source file `cdc/orders_cdc_004.csv`, containing one event (E00016). Bronze accepted that event and recognized the other 645 input records as replayed.
+
+### Latest Operational Replay
+
+| Metric | Result |
+|---|---:|
+| Initial source files | 3 |
+| CDC source files | 4 |
+| Total discovered files | 7 |
+| Input records | 646 |
+| Newly accepted records | 0 |
+| Replay records | 646 |
+| Bronze execution duration | 62.05 seconds |
+| Pipeline status | COMPLETED |
+
+Evidence: workflow run `129495197722514` on December 23, 2026. All seven files were skipped as previously completed; the end-to-end business validation passed.
+
+The original phase's GitHub delivery was subsequently completed. Actual compute termination, concurrent writers, comprehensive capture of pre-audit failures and enterprise-scale ingestion performance remain outside the validated scope. Driver-side parsing and hashing remain scalability considerations.
+
+The [final acceptance report](final_acceptance.md) is the authoritative project-level record of the latest validated business results. See also the [production readiness assessment](production_readiness.md).
 
 ## Engineering Principle
 

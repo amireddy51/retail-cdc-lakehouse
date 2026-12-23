@@ -2,7 +2,9 @@
 
 **Project:** Retail CDC Lakehouse (POC-3)
 **Document version:** 1.0
-**Status:** Proposed — Pending approval
+**Original baseline status:** Proposed — Pending approval
+**Technical evidence review:** December 23, 2026 (see Section 14)
+**Formal enterprise stakeholder approval:** Not performed (simulated POC)
 **Environment:** Databricks Free Edition
 **Project type:** Production-oriented engineering POC
 
@@ -199,7 +201,7 @@ Changes to approved business rules must be documented with their rationale, affe
 
 No business rule may be silently changed during implementation.
 
-## 13. Approval
+## 13. Original Approval Status
 
 Business requirements: Pending approval.
 
@@ -208,3 +210,24 @@ Technical architecture: Pending review.
 Implementation: Not started.
 
 Runtime validation: Not started.
+
+## 14. Subsequent Acceptance Update — December 23, 2026
+
+The original requirement definitions, business rules, acceptance criteria and scope remain unchanged. The statuses in Section 13 describe the original proposed baseline, not the current implementation.
+
+| Review area | Current status |
+|---|---|
+| Core POC implementation | Completed |
+| Functional POC validation | Supported by recorded validation evidence |
+| Operational POC validation | Completed within the documented scope |
+| Requirements traceability | Documented |
+| Technical architecture and readiness assessment | Documented, with limitations |
+| Comprehensive code and security review | Not established; preliminary repository inspection completed |
+| Formal enterprise stakeholder sign-off | Not performed; stakeholder roles are simulated |
+| Final repository delivery | Pending final GitHub milestone |
+
+The latest unchanged-input operational workflow succeeded on December 23, 2026. The Bronze layer accepted zero new records, Silver CDC recognized that there were no new files, and Gold reused its already-published batch. Publication and lifecycle validation passed 5/5; final business validation passed 8/8.
+
+Current KPI values and detailed evidence are maintained in the [final acceptance report](final_acceptance.md). Requirement-level evidence and statuses are maintained in the [requirements traceability matrix](requirements_traceability.md). The [architecture and production readiness assessment](production_readiness.md) documents the remaining gaps, including the incomplete comprehensive security and code reviews.
+
+Successful POC acceptance does not imply enterprise production readiness or formal approval of every requirement. Qualified and open items remain recorded in the traceability matrix.

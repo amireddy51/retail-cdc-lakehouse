@@ -4,7 +4,9 @@
 
 **Technical and Operational Acceptance: Completed**
 
-**Version Control Milestone:** GitHub Push 5 — Pending
+**Version Control Milestone:** GitHub Push 5 — Completed subsequently
+
+The original Phase 4 publication and acceptance results are preserved below. See Section 24 for the subsequent implementation update.
 
 **Acceptance Date:** December 15, 2026
 
@@ -507,7 +509,7 @@ Focused regression and stage-isolation testing protect existing Silver behavior.
 
 The existing `tests/test_cdc_execution.py` module was updated to support reproducible Silver regression baseline reconstruction.
 
-## 21. Known Limitations
+## 21. Known Limitations at Phase 4 Acceptance
 
 - Databricks Free Edition and synthetic datasets.
 - Controlled single-writer execution.
@@ -522,7 +524,7 @@ The existing `tests/test_cdc_execution.py` module was updated to support reprodu
 
 The implementation demonstrates production-oriented engineering practices but does not claim enterprise production readiness.
 
-## 22. Phase 4 Acceptance
+## 22. Original Phase 4 Acceptance
 
 | Acceptance area | Status |
 |---|---|
@@ -539,13 +541,13 @@ The implementation demonstrates production-oriented engineering practices but do
 | Operational replay | PASS |
 | Independent business reconciliation | PASS |
 | Implementation documentation | Prepared |
-| GitHub Push 5 | Pending |
+| GitHub Push 5 | Pending at original acceptance; subsequently completed |
 
 Phase 4 technical and operational acceptance is complete.
 
-Final phase closure requires documentation review, README update and successful GitHub Push 5.
+At original acceptance, final phase closure required documentation review, README update and successful GitHub Push 5. These were subsequently completed.
 
-## 23. Next Phase
+## 23. Originally Planned Next Phase
 
 Phase 5 — Production Orchestration and Monitoring
 
@@ -560,6 +562,54 @@ Planned focus:
 - Deployment and environment management.
 - Supported CI/CD integration.
 
-## 24. Engineering Principle
+## 24. Subsequent Implementation Update — December 23, 2026
+
+The original Phase 4 results remain the historical acceptance baseline. Subsequent operational execution processed an incremental cancellation for order O00001, changing it from COMPLETED to CANCELLED. Its quantity (4) and historical unit price (33.48) were preserved.
+
+### Incremental Publication Evidence
+
+The incremental Gold run published a new batch. Dimensions had no planned changes. The order fact and all four revenue aggregation tables each applied one planned change, with zero conflicting records and zero invalid transitions in the reported execution.
+
+| Business metric | Original Phase 4 baseline | Latest validated value |
+|---|---:|---:|
+| Total orders | 503 | 503 |
+| Unique orders | 503 | 503 |
+| Active orders | 500 | 500 |
+| Soft-deleted orders | 3 | 3 |
+| Revenue-eligible orders | 138 | 137 |
+| Total order amount | 154,651.53 | 154,651.53 |
+| Recognized revenue | 42,788.83 | 42,654.91 |
+| Units sold | 457 | 453 |
+
+The revenue reduction is 133.92 (4 × 33.48). Full aggregation recomputation remains the selected calculation strategy; persistence is change-aware.
+
+### Latest Published Snapshot Inventory
+
+Model version: `gold-v1`
+
+Batch ID:
+
+```text
+e71ece89217ab9975d8e9e302677879837ed5a17ec0c10cacaee60eee5bb627b
+```
+
+| Gold table | Published Delta version |
+|---|---:|
+| dim_customer | 3 |
+| dim_product | 3 |
+| dim_date | 3 |
+| fact_orders | 4 |
+| agg_daily_revenue | 4 |
+| agg_monthly_revenue | 5 |
+| agg_product_revenue | 4 |
+| agg_customer_revenue | 4 |
+
+Workflow run `129495197722514` on December 23, 2026 returned `SKIPPED: BATCH_ALREADY_PUBLISHED` for Gold. The existing batch ID and all eight published versions were retained. Publication lifecycle validation passed 5/5 and final business validation passed 8/8.
+
+Workflow orchestration, failure notifications and declarative bundle-managed dev deployment have been validated since Phase 4 acceptance. Scheduling, automated multi-environment CI/CD, comprehensive enterprise security, concurrent writers and enterprise-scale performance remain outside the validated scope.
+
+The [final acceptance report](final_acceptance.md) is the authoritative project-level record of the latest validated business results. See also the [production readiness assessment](production_readiness.md).
+
+## 25. Engineering Principle
 
 **Simplicity first. Correctness always. Optimization based on evidence.**
